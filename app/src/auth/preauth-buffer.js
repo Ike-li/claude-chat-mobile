@@ -22,8 +22,14 @@ const granted = new WeakSet();
 
 function applyLimit(transport, bytes) {
   if (transport?.name === 'polling') {
-    // engine.io 自己在建传输层时就是这样赋值的（server.js handshake），每个 POST 现读这个属性
-    transport.maxHttpBufferSize = bytes;
+    // engine.io 6.6.13 起把 maxHttpBufferSize 从传输层实例属性移进了每条连接独立的 transport.opts
+    if (typeof transport.opts?.maxHttpBufferSize === 'number') {
+      transport.opts.maxHttpBufferSize = bytes;
+    } else if (typeof transport.maxHttpBufferSize === 'number') {
+      transport.maxHttpBufferSize = bytes;
+    } else {
+      throw new Error('[preauth-buffer] engine.io polling 的内部结构变了（maxHttpBufferSize 不存在），已鉴权连接的单包上限抬不上去');
+    }
     return;
   }
   if (transport?.name === 'websocket') {
