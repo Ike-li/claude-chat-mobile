@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { expectNoBrowserErrors, gotoMock, sendChatMessage, waitForIdle } from '../../helpers/playwright';
+import { clickHeaderMenuItem, expectNoBrowserErrors, gotoMock, sendChatMessage, waitForIdle } from '../../helpers/playwright';
 import {
   ANOTHER_WORKSPACE, MAIN_WORKSPACE, expandWorkspace, expectSidebarClosed, expectSidebarOpen, openSessionMenu,
   openSessionsSidebar, sessionMenuItem, sessionRowByInstance,
@@ -236,7 +236,7 @@ test.describe('P0 日常零 token Mock UI 回归', () => {
     await expectSidebarClosed(page);
 
     // 一：控制台 sheet 开着
-    await page.locator('#btnConsole').click();
+    await clickHeaderMenuItem(page, 'btnConsole');
     await expect(page.locator('body')).toHaveClass(/ccm-sheet-open/);
     await swipeRight(4, 28);
     expect(await drawerOpened(), 'sheet 开着时抽屉被拉到了 sheet 底下').toBe(false);
@@ -318,6 +318,29 @@ test.describe('会话改名', () => {
     await page.getByTestId('session-rename-save').click();
     await expect(renameSheet(page)).not.toHaveClass(/sheet-open/);
     await expect(archivedRow(page)).toContainText('第二次');
+
+    await expectNoBrowserErrors(page);
+  });
+
+  test('P0-ROW-MENU-11 打开后焦点留在输入框、当前名字全选：直接打字就替换，回车就保存', async ({ page }) => {
+    await gotoMock(page);
+    await openSessionsSidebar(page);
+    await expandWorkspace(page, MAIN_WORKSPACE);
+    await openSessionMenu(page, archivedRow(page));
+    await sessionMenuItem(page, 'rename').click();
+    await expect(renameSheet(page)).toHaveClass(/sheet-open/);
+
+    // 等菜单收起：rAF 和菜单到点还焦都可能把焦点拿走，只看打开那一刻会假绿
+    await expect(menu(page)).toBeHidden();
+    const input = page.getByTestId('session-rename-input');
+    await expect(input).toBeFocused();
+
+    // 走真键盘：input.fill / input.press 自己会先聚焦，正好把这个问题盖住
+    await page.keyboard.type('Plan v3');
+    await expect(input).toHaveValue('Plan v3');
+    await page.keyboard.press('Enter');
+    await expect(renameSheet(page)).not.toHaveClass(/sheet-open/);
+    await expect(archivedRow(page)).toContainText('Plan v3');
 
     await expectNoBrowserErrors(page);
   });

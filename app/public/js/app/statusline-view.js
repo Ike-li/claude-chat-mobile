@@ -5,8 +5,8 @@ import { formatAgoShort, formatCachePercent, formatStatuslineCollapsedSummary, f
 import { t } from '../i18n.js';
 
 export function createStatuslineView({
-  $, addBar, messagesEl, renderLiveLine, updateWorkspaceChangeBadge, getCurrentCwd, getLiveLine,
-  getViewingInstanceId,
+  $, addBar, copyText, messagesEl, renderLiveLine, updateWorkspaceChangeBadge, getCurrentCwd, getLiveLine,
+  getViewingInstanceId, onOpenContext,
 } = {}) {
   const cliStatusEl = $('cliStatus');   // E16：web 状态栏容器（status_line 事件填充，原生 DOM 结构化渲染非 ANSI）
   const cliStatusBarEl = $('cliStatusBar'); // E16：状态栏外层（含 details + 复制按钮；揭示=去 hidden）
@@ -24,22 +24,8 @@ export function createStatuslineView({
         addBar(t('暂无状态可复制'), 'text-ink-faint');
         return;
       }
-      try {
-        if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
-        else {
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          ta.style.position = 'fixed';
-          ta.style.left = '-9999px';
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          ta.remove();
-        }
-        addBar(t('已复制状态摘要'), 'text-success');
-      } catch {
-        addBar(t('复制失败'), 'text-danger');
-      }
+      const ok = await copyText(text);
+      addBar(ok ? t('已复制状态摘要') : t('复制失败'), ok ? 'text-success' : 'text-danger');
     });
   }
   // E16：status_line 渲染（原 dispatcher handler 方法体，#359 提成函数以便迁出）
@@ -197,15 +183,25 @@ export function createStatuslineView({
     // ctx 段：有 usedPercent → 'ctx X% · left Y/Z'（Y=剩余 Z=窗口总量，对齐本机 CLI statusline.sh 里
     // elif 分支已用的 '/' 记法，这里扩展到有百分比的分支）；否则退回绝对 token 数（认不出 model 的窗口）。
     // left 走 formatStatuslineCtxLeft：优先 totalTokens（与 usedPercent 同源），避免 lastUsage=0 假 1.0m/1.0m。
+    // 可点：打开上下文面板。文案不变，这一段对齐 CLI statusline；距自动压缩等 CLI 这里没有的在面板里。
+    const ctxButton = (text, cls) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `${cls} py-1 -my-1 underline decoration-dotted underline-offset-2 text-left`;
+      button.dataset.testid = 'status-ctx';
+      button.textContent = `${text} ›`;
+      button.onclick = onOpenContext;
+      return button;
+    };
     let ctxSeg = null;
     if (p.ctx && Number.isFinite(p.ctx.usedPercent)) {
       let txt = `ctx ${p.ctx.usedPercent}%`;
       const left = formatStatuslineCtxLeft(p.ctx);
       if (left) txt += ` · ${left}`;
       const pc = p.ctx.usedPercent; // 蓝(健康)→橙(≥70)→红(≥90) 三段警示
-      ctxSeg = { text: txt, cls: pc >= 90 ? 'text-danger' : pc >= 70 ? 'text-warning' : 'text-ink-soft' }; // UI-011 数据色非链接蓝
+      ctxSeg = { node: ctxButton(txt, pc >= 90 ? 'text-danger' : pc >= 70 ? 'text-warning' : 'text-ink-soft') }; // UI-011 数据色非链接蓝
     } else if (p.ctx && Number.isFinite(p.ctx.tokens)) {
-      ctxSeg = { text: `ctx ${fmtTok(p.ctx.tokens)}`, cls: 'text-ink-soft' };
+      ctxSeg = { node: ctxButton(`ctx ${fmtTok(p.ctx.tokens)}`, 'text-ink-soft') };
     }
     // 行A（headline，对齐 CLI 首行）：model │ effort │ location │ git │ ctx │ 版本
     // location = project（cwd 末段）或 git.repo 短名；model 作标题、与 CLI 首段一致；底部 pill 仍是选择器。
@@ -259,7 +255,7 @@ export function createStatuslineView({
       p.lines && (p.lines.added || p.lines.removed) && { text: `lines +${p.lines.added || 0}/-${p.lines.removed || 0}`, cls: 'text-success' }
     ]));
     // 行D（会话身份/元数据，弱化为 faint）：repo │ sid
-    // 不含时钟（web 独有已删）；不含 pid/transcript/PR/wt（CLI 独有、SDK 路径不产出或不接）。
+    // 不含时钟（web 独有已删）；不含 pid/transcript/PR（CLI 独有、SDK 路径不产出或不接）。worktree 走行E。
     linesArr.push(row([
       p.git?.repo && { text: p.git.repo, cls: 'text-ink-faint' },
       p.session?.id && { text: `sid ${p.session.id.slice(0, 8)}`, cls: 'text-ink-faint' },
@@ -267,6 +263,18 @@ export function createStatuslineView({
       p.source?.kind === 'cli' && { text: t('来源：终端（CLI）'), cls: 'text-info' },
       p.source?.kind === 'sdk' && { text: t('来源：网页（SDK）'), cls: 'text-ink-faint' }
     ]));
+
+    // 行E（在哪干活）：本电脑 · [worktree ·] 完整路径。不进 row()：路径是这一行存在的理由，要能折行看全。
+    // 每段后放 <wbr>，只在分隔符处折行；break-all 会把目录名从中间断开。
+    if (p.cwd) {
+      const envLine = document.createElement('div');
+      envLine.className = 'text-ink-faint break-words';
+      envLine.dataset.testid = 'statusline-env';
+      envLine.append(span(t('本电脑'), 'text-ink-soft font-medium'), ' · ');
+      if (p.git?.worktree) envLine.append(span('worktree', 'text-accent font-medium'), ' · ');
+      for (const part of p.cwd.split(/(?<=[/\\])/)) envLine.append(part, document.createElement('wbr'));
+      linesArr.push(envLine);
+    }
 
     // 一次性替换：清空旧节点 + append 非空行（row 对空行返回 null）
     cliStatusEl.textContent = '';
@@ -293,5 +301,5 @@ export function createStatuslineView({
     }
   }
 
-  return { cliStatusBarEl, hideStatuslineWrap, renderStatusLine };
+  return { cliStatusBarEl, hideStatuslineWrap, renderStatusLine, getStatusPayload: () => lastStatusLinePayload };
 }

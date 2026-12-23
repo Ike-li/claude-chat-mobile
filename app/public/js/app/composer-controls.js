@@ -11,7 +11,7 @@ export function createComposerControls(context, {
   effortSelect, effortUnsupported, el, ensureModelOption, haptic, hidePromptSuggestion, inputEl,
   isTouchDevice, leftSidebar, modelInput, modelIntent, permModeSelect, pillDefaults, pillEffort,
   pillEffortText, pillModelText, pillPermText, projectsState, refreshComposeDefaultsSummary, requestCwd,
-  send, socket, topContextPill, updateSendButtonState, getComposeReady, getComposing, getCurrentEffort,
+  send, socket, topContextPill, getComposeReady, getComposing, getCurrentEffort,
   getCurrentGatewaySuffix, getCurrentModel, getCurrentPermMode, getCwdDefaultModel, getMirrorReadonlySid, getPanelIsExternal = () => false,
   getModelsList, getUltracodeArmed, getViewingInstanceId, setCurrentEffort, setCurrentGatewaySuffix,
   setCurrentModel, setCurrentPermMode, setCurrentSessionIdForCopy, setUltracodeArmed,
@@ -83,6 +83,18 @@ export function createComposerControls(context, {
     if (getComposeReady()) refreshComposeDefaultsSummary();
   }
 
+  // 用户选定一个模型：磁贴和「选环境」共用
+  function pickModel(val) {
+    // option 要先于赋值：环境里的模型可能不在当前候选里，select 赋一个没有的值会落空，胶囊写着它、发出去却是默认模型
+    if (val !== 'default') ensureModelOption(val);
+    // value 保持 SDK 条目 id；发送时 resolveSendModel 再 pin wire
+    modelInput.value = val === 'default' ? '' : val;
+    modelIntent.markPicked(); // 用户点的才算发送意图（见 resolveOutgoingModel）
+    delete modelInput.dataset.fullModel;
+    syncModelUI(val === 'default' ? '' : val);
+    rebuildEffortOptions(val === 'default' ? (getCwdDefaultModel() || getCurrentModel()) : val);
+  }
+
   function rebuildCustomModelGrid(models) {
     if (!customModelGrid) return;
     customModelGrid.innerHTML = '';
@@ -115,13 +127,7 @@ export function createComposerControls(context, {
       card.onclick = () => {
         if (getMirrorReadonlySid()) { addBar(t('终端驾驶中，设置已冻结——接管后可调'), 'text-info'); return; }
         haptic('tap');
-        // value 保持 SDK 条目 id；发送时 resolveSendModel 再 pin wire
-        modelInput.value = val === 'default' ? '' : val;
-        modelIntent.markPicked(); // 用户点的才算发送意图（见 resolveOutgoingModel）
-        delete modelInput.dataset.fullModel;
-        if (val !== 'default') ensureModelOption(val);
-        syncModelUI(val === 'default' ? '' : val);
-        rebuildEffortOptions(val === 'default' ? (getCwdDefaultModel() || getCurrentModel()) : val);
+        pickModel(val);
       };
       customModelGrid.appendChild(card);
     });
@@ -273,7 +279,7 @@ export function createComposerControls(context, {
       e.preventDefault();
       send();
     }
-    // ESC 关候选浮层（排队撤回已随排队功能一并移除，ESC 不再有第三个语义）
+    // ESC 关候选浮层（排队的撤回在卡片按钮上，ESC 没有第三个语义）
     if (e.key === 'Escape') {
       if (atMentionList && !atMentionList.classList.contains('hidden')) { hideAtMentionList(); return; }
       const cmdHintsEl = document.getElementById('cmdHints');
@@ -291,7 +297,6 @@ export function createComposerControls(context, {
     inputEl.focus();
     inputEl.setSelectionRange(cursorPos, cursorPos);
     autosize();
-    updateSendButtonState();
   }
 
   function renderAtMentionList(paths, { emptyHint = '' } = {}) {
@@ -388,7 +393,6 @@ export function createComposerControls(context, {
     hideCmdHints();
     inputEl.focus();
     autosize();
-    updateSendButtonState();
   }
   // 前端本地拦截命令（不透传后端），并入提示列表。说明现取 t()：跟着当前语言走
   const localCommandHints = () => [
@@ -755,5 +759,5 @@ export function createComposerControls(context, {
     // effort_mode（由 setEffortMode 上屏），重路径先发 system/resuming，失败发红条。
   };
 
-  return { checkAtMention, clearCliUnknownPermissionOption, hints, rebuildCustomModelGrid, rebuildEffortOptions, rebuildPermissionModeUi, setEffortMode, setPermMode, syncDefaultsPillTitle, syncModelGridEmptyHint, syncModelUI, updateModelAndSuffix, updatePillSession };
+  return { checkAtMention, clearCliUnknownPermissionOption, hints, pickModel, rebuildCustomModelGrid, rebuildEffortOptions, rebuildPermissionModeUi, setEffortMode, setPermMode, syncDefaultsPillTitle, syncModelGridEmptyHint, syncModelUI, updateModelAndSuffix, updatePillSession };
 }

@@ -79,17 +79,30 @@ export async function gotoMock(page: Page) {
   await page.request.post('/__reset');
   await page.goto('/');
   // 空首页枢纽默认隐藏底部输入条；就绪信号改为顶栏 + data-conn=online。
-  await expect(page.locator('#btnNew')).toBeVisible();
+  await expect(page.locator('#btnMore')).toBeVisible();
   await expect(page.locator('#btnSessions')).toBeVisible();
   await expect(page.locator('#messages')).toBeVisible();
   await waitUntilConnected(page);
+}
+
+/** 顶栏「⋯」下拉里的项：平时收着，先开下拉才点得到。 */
+export async function clickHeaderMenuItem(page: Page, id: 'btnNew' | 'btnHome' | 'btnConsole') {
+  await page.locator('#btnMore').click();
+  await page.locator(`#${id}`).click();
+}
+
+/** 会话设置里的「重新加载本会话」：点完面板收起，重载随即开始。 */
+export async function reloadSessionFromSettings(page: Page) {
+  await page.locator('#pillDefaults').click();
+  await page.locator('#settingsReloadSession').click();
+  await expect(page.locator('#settingsSheet')).toHaveClass(/translate-y-full/);
 }
 
 /** 进入可发消息态：空首页须先点 ＋（composeReady）才露出输入条；已在会话内则 no-op。 */
 export async function ensureComposerReady(page: Page) {
   const input = page.locator('#input');
   if (await input.isVisible()) return;
-  await page.locator('#btnNew').click();
+  await clickHeaderMenuItem(page, 'btnNew');
   await expect(input).toBeVisible();
   // Composer C：空闲无内容时 #btnSend 可能 hidden，附件钮始终在
   await expect(page.locator('#btnAttach')).toBeVisible();
@@ -160,7 +173,7 @@ export async function closeGeneralSettings(page: Page) {
 
 export async function sendChatMessage(page: Page, text: string) {
   await ensureComposerReady(page);
-  // 排队已移除（2026-07-30）：在途轮期间发不出新消息，主按钮此时是【停止钮】——
+  // CLI 侧排队已移除（2026-07-30）：在途轮期间发不出新消息，主按钮此时是【停止钮】——
   // 不先等本轮结束就点，等于点了停止，消息根本没发出去（静默失败，断言要到很后面才炸）。
   // 只在确实处于 stop 态时才等，避免给每次发送都套上 20s 超时窗。
   // 镜像态（data-mode=resume/cancel-resume）不在此等：那是「续接」语义，由各 spec 自行驱动。

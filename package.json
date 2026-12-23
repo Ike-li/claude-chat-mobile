@@ -1,6 +1,6 @@
 {
   "name": "claude-chat-mobile",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "description": "Self-hosted mobile web chat UI for Claude Code — drive your real local claude CLI from your phone. Same CLAUDE.md, MCP, skills, login; any gateway or API key.",
   "type": "module",
   "private": true,
@@ -32,7 +32,7 @@
     "node": ">=20"
   },
   "verifiedWith": {
-    "claudeCli": "2.1.317"
+    "claudeCli": "2.1.332"
   },
   "scripts": {
     "start": "node app/server.js",
@@ -59,7 +59,7 @@
     "app:install": "node scripts/app-build.js --install",
     "app:test": "node scripts/app-build.js --test-only",
     "dev": "node --watch app/server.js",
-    "build:css": "tailwindcss -c tailwind.config.js -o app/public/css/tw.css",
+    "build:css": "tailwindcss -i app/public/css/tailwind.css -o app/public/css/tw.css",
     "check": "eslint . --cache --cache-location node_modules/.cache/eslint/ && node tests/gates/check-import-boundaries.js && node tests/gates/contract-check.js && node scripts/doc-consistency.js && node tests/gates/check-diagram-claims.js && node tests/gates/check-n1-assumptions.js && node tests/gates/i18n-check.js && node tests/gates/check-destructive-deletes.js && node tests/gates/check-shell-pitfalls.js && node tests/gates/check-invariant-ids.js && node tests/gates/check-config-gitignored.js && node tests/gates/check-disposable-env-guard.js && node tests/gates/check-container-config-isolation.js && node tests/gates/check-playwright-forbidden-patterns.js && node tests/gates/check-tailwind-css.js && node scripts/app-build.js --test-only && npm run inventory:check",
     "lint": "eslint . --cache --cache-location node_modules/.cache/eslint/",
     "lint:fix": "eslint . --fix --cache --cache-location node_modules/.cache/eslint/",
@@ -103,21 +103,22 @@
     "playground:restart": "docker compose -f tests/infra/docker-compose.playground.yml restart app"
   },
   "dependencies": {
-    "@anthropic-ai/claude-agent-sdk": "0.3.310",
+    "@anthropic-ai/claude-agent-sdk": "0.3.353",
     "compression": "^1.8.2",
-    "dotenv": "^18.0.9",
+    "dotenv": "^18.0.10",
     "express": "^5.3.0",
-    "jose": "^6.2.13",
+    "jose": "^6.3.1",
     "socket.io": "^4.8.4",
-    "web-push": "^3.6.7"
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.64.1",
-    "eslint": "^10.13.0",
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/cli": "4.3.5",
+    "eslint": "^10.17.0",
     "eslint-plugin-unused-imports": "^4.4.1",
-    "globals": "^17.13.0",
+    "globals": "^17.15.0",
     "socket.io-client": "^4.8.4",
-    "tailwindcss": "3.4.17"
+    "tailwindcss": "4.3.5"
   }
 }

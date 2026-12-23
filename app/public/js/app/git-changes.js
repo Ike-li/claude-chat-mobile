@@ -222,7 +222,7 @@ export function createGitChangesPanel(context, {
  * 取代了原先的 workspaceChooser（一层只负责二选一的菜单 sheet）。合并的理由见 index.html
  * #workspaceModal 处注释：chooser 那层零信息量，且互切要关面板重走一遍。
  *
- * 两个子控制器只提供 open(cwd)（＝载入自己那半边的数据），不碰 sheet；
+ * 子控制器只提供 open(cwd)（＝载入自己那半边的数据），不碰 sheet；
  * 编辑态守卫 confirmLeaveIfEditing 由 file-browser 提供，关闭与切 tab 都必须先过。
  */
 export function createWorkspacePanel(context, {
@@ -231,34 +231,49 @@ export function createWorkspacePanel(context, {
   haptic = () => {},
   fileBrowser,
   gitChanges,
+  sessionOutputs,
 } = {}) {
   const dom = context.dom;
-  let activeTab = null;   // 'files' | 'changes'
+  let activeTab = null;   // 'files' | 'changes' | 'outputs'
   let cwd = null;
 
   function paintTab(tab) {
     activeTab = tab;
-    const files = tab === 'files';
+    const files = tab === 'files', changes = tab === 'changes', outputs = tab === 'outputs';
     dom.workspaceTabFiles?.setAttribute('aria-selected', String(files));
-    dom.workspaceTabChanges?.setAttribute('aria-selected', String(!files));
+    dom.workspaceTabChanges?.setAttribute('aria-selected', String(changes));
+    dom.workspaceTabOutputs?.setAttribute('aria-selected', String(outputs));
     dom.fileBrowseTools?.classList.toggle('hidden', !files);
     dom.fileBrowseBody?.classList.toggle('hidden', !files);
-    dom.gitChangesTools?.classList.toggle('hidden', files);
-    dom.gitChangesBody?.classList.toggle('hidden', files);
-    // 保存错误条属于文件 tab：切到改动 tab 时一并收起，否则它会浮在 git 列表上方
+    dom.gitChangesTools?.classList.toggle('hidden', !changes);
+    dom.gitChangesBody?.classList.toggle('hidden', !changes);
+    dom.outputsBody?.classList.toggle('hidden', !outputs);
+    // 保存错误条属于文件 tab：切走时一并收起，否则它会浮在别的 tab 上方
     if (!files) dom.fileBrowseSaveError?.classList.add('hidden');
+  }
+
+  function loadTab(tab) {
+    if (tab === 'files') fileBrowser?.open?.(cwd);
+    else if (tab === 'changes') gitChanges?.open?.(cwd);
+    else sessionOutputs?.open?.(cwd);
+  }
+
+  // 离开文件 tab：音视频也要停，sheet 只是藏起来，不停会在后台继续响。
+  async function leaveFiles() {
+    if (!(await fileBrowser?.confirmLeaveIfEditing?.())) return false;
+    fileBrowser?.stopMedia?.();
+    return true;
   }
 
   // 切 tab 前必须放行编辑态确认——切个 tab 就丢掉未保存的编辑是本次合并最容易踩的坑。
   async function selectTab(tab) {
     if (tab === activeTab) return;
-    if (activeTab === 'files' && !(await fileBrowser?.confirmLeaveIfEditing?.())) return;
+    if (activeTab === 'files' && !(await leaveFiles())) return;
     paintTab(tab);
-    if (tab === 'files') fileBrowser?.open?.(cwd);
-    else gitChanges?.open?.(cwd);
+    loadTab(tab);
   }
 
-  // worktree 已删除时的提示条。两个 tab 共用一条，所以挂在外壳而不是任一子控制器上。
+  // worktree 已删除时的提示条。几个 tab 共用一条，所以挂在外壳而不是任一子控制器上。
   // notice 为 { worktree, parent }（见 logic/panel-state.js 的 resolveWorktreeGoneNotice）或 null。
   function paintWorktreeGone(notice) {
     const el = dom.workspaceWorktreeGone;
@@ -268,18 +283,27 @@ export function createWorkspacePanel(context, {
     el.classList.remove('hidden');
   }
 
-  function open(nextCwd, tab = 'files', worktreeGoneNotice = null) {
+  function show(nextCwd, tab, worktreeGoneNotice) {
     cwd = nextCwd;
     activeTab = null;               // 强制重载：同一 tab 再次点开也要拉最新数据
     openSheet(dom.workspaceModal);
     paintWorktreeGone(worktreeGoneNotice);
     paintTab(tab);
-    if (tab === 'files') fileBrowser?.open?.(cwd);
-    else gitChanges?.open?.(cwd);
+  }
+
+  function open(nextCwd, tab = 'files', worktreeGoneNotice = null) {
+    show(nextCwd, tab, worktreeGoneNotice);
+    loadTab(tab);
+  }
+
+  // 从消息里的文件链接进来：直接落到那个文件或目录，target 为 { path, line }
+  function openFile(nextCwd, worktreeGoneNotice, target) {
+    show(nextCwd, 'files', worktreeGoneNotice);
+    fileBrowser?.openTarget?.(cwd, target);
   }
 
   async function close() {
-    if (activeTab === 'files' && !(await fileBrowser?.confirmLeaveIfEditing?.())) return;
+    if (activeTab === 'files' && !(await leaveFiles())) return;
     closeSheet(dom.workspaceModal);
   }
 
@@ -289,6 +313,9 @@ export function createWorkspacePanel(context, {
   if (dom.workspaceTabChanges) {
     dom.workspaceTabChanges.onclick = () => { haptic('tap'); selectTab('changes'); };
   }
+  if (dom.workspaceTabOutputs) {
+    dom.workspaceTabOutputs.onclick = () => { haptic('tap'); selectTab('outputs'); };
+  }
   if (dom.workspaceClose) dom.workspaceClose.onclick = () => close();
   if (dom.workspaceModal) {
     dom.workspaceModal.onclick = event => {
@@ -296,5 +323,5 @@ export function createWorkspacePanel(context, {
     };
   }
 
-  return { open, close, selectTab };
+  return { open, openFile, close, selectTab };
 }

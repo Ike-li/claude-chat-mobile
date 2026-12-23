@@ -2,14 +2,14 @@
 
 <p align="center">
   <strong>The Claude Code on your computer — keep driving it from your phone.</strong><br>
-  Your own local claude · any gateway or API key works · the control plane stays on your machine
+  Your own local claude · any gateway or API key works · service and records stay on your machine
 </p>
 
 <p align="center">
   <a href="README.md">中文</a> ·
-  <a href="https://ike-li.github.io/claude-chat-mobile/">Website</a> ·
-  <a href="https://ike-li.github.io/claude-chat-mobile/demo/">Live demo</a> ·
-  <a href="https://ike-li.github.io/claude-chat-mobile/diagrams/">Architecture diagrams</a><br>
+  <a href="https://ccm.osolee.cc.cd/">Website</a> ·
+  <a href="https://ccm.osolee.cc.cd/demo/">Live demo</a> ·
+  <a href="https://ccm.osolee.cc.cd/diagrams/">Architecture diagrams</a><br>
   <a href="https://github.com/Ike-li/claude-chat-mobile/actions/workflows/test.yml"><img src="https://github.com/Ike-li/claude-chat-mobile/actions/workflows/test.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="Apache 2.0"></a>
   <img src="https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg" alt="Node >= 20">
@@ -18,33 +18,33 @@
 
 > The screenshots below show the Chinese UI. The app ships with an English locale too — switch it in Settings.
 
-![Sign-in and new-device approval](https://ike-li.github.io/claude-chat-mobile/screenshots/01-login.webp)
+![Sign-in and new-device approval](https://ccm.osolee.cc.cd/screenshots/01-login.webp)
 
-![Home screen, workspace list and the session drawer](https://ike-li.github.io/claude-chat-mobile/screenshots/02-home.webp)
+![Home screen, workspace list and the session drawer](https://ccm.osolee.cc.cd/screenshots/02-home.webp)
 
 <p align="center">
-  <img src="https://ike-li.github.io/claude-chat-mobile/screenshots/03-coding.webp" width="49%" alt="Carrying on with coding from the phone">
-  <img src="https://ike-li.github.io/claude-chat-mobile/screenshots/04-usage.webp" width="49%" alt="Quota usage and background tasks">
+  <img src="https://ccm.osolee.cc.cd/screenshots/03-coding.webp" width="49%" alt="Carrying on with coding from the phone">
+  <img src="https://ccm.osolee.cc.cd/screenshots/04-usage.webp" width="49%" alt="Quota usage and background tasks">
 </p>
 
-![Switching to a third-party gateway model in session settings](https://ike-li.github.io/claude-chat-mobile/screenshots/05-gateways.webp)
+![Switching to a third-party gateway model in session settings](https://ccm.osolee.cc.cd/screenshots/05-gateways.webp)
 
-![Workspace file browser and slash commands](https://ike-li.github.io/claude-chat-mobile/screenshots/06-files.webp)
+![Workspace file browser and slash commands](https://ccm.osolee.cc.cd/screenshots/06-files.webp)
 
-![Settings and status, device management, notifications and lock-screen push](https://ike-li.github.io/claude-chat-mobile/screenshots/07-settings.webp)
+![Settings and status, device management, notifications and lock-screen push](https://ccm.osolee.cc.cd/screenshots/07-settings.webp)
 
-![Service status, security events and the on-phone security check](https://ike-li.github.io/claude-chat-mobile/screenshots/08-ops.webp)
+![Service status, security events and the on-phone security check](https://ccm.osolee.cc.cd/screenshots/08-ops.webp)
 
 ## Why use it
 
 * **It drives the same `claude` you use on your computer.** Your local `claude` CLI, through the Agent SDK: the same CLAUDE.md, MCP servers, skills, login and permission rules. The goal is that anything you can do in the terminal, you can do from the phone.
 * **It works where official Remote Control can't.** Relays, third-party gateways, API keys, non-Anthropic models, Bedrock / Vertex, telemetry disabled: however your `claude` is configured, that is what it uses.
 * **Every session is already there.** All sessions in your connected folders can be viewed and resumed: ones started in the terminal, last week's, ones you never turned remote access on for.
-* **The control plane stays on your machine.** Server, transcripts, device trust and audit logs all live on your computer, fully self-contained on a LAN, with no account to sign up for.
+* **Service and records stay on your machine.** Server, transcripts, device trust and audit logs all live on your computer, fully self-contained on a LAN, with no account to sign up for.
 
 ## What you do in the terminal, and how it works on the phone
 
-Walking away from the desk, the fear isn't losing sight of the output — it's that **it stalls on something that needs you and waits all night**. So these three first:
+Handle approvals, answer questions, and receive task notifications on your phone:
 
 | In the terminal | On the phone |
 | --- | --- |
@@ -56,7 +56,7 @@ The rest is about getting work done:
 
 | In the terminal | On the phone |
 | --- | --- |
-| `claude` for a new session / `--resume` to dig through history | `+` in the top bar: pick the folder (add or create one right on the phone, or choose "No folder"), the branch, whether to open it in a fresh worktree. The drawer lists every session by project — subfolders get their own section, worktrees sit under their repository — titles generated for you, searchable, live ones marked "running" |
+| `claude` for a new session / `--resume` to dig through history | `+` in the top bar: pick the folder (add or create one right on the phone, or choose "No folder"), the branch, whether to open it in a fresh worktree; save a folder, model and effort combination you use often as an environment and pick it next time. The drawer lists every session by project — subfolders get their own section, worktrees sit under their repository — titles generated for you, searchable, live ones marked "running" |
 | `Esc` to interrupt | Stop button in the composer |
 | `/model`, permission mode, effort | Tap the composer chip; takes effect from the next message. All six permission modes |
 | `@` to reference a file | Type `@` to search the workspace and insert `@path` (same as the terminal; the CLI attaches the file contents) |
@@ -72,7 +72,7 @@ Also: image upload and screenshot paste, event catch-up after a reconnect, PWA i
 
 ## How it differs from official Remote Control
 
-**If you can use official [Remote Control](https://code.claude.com/docs/en/remote-control) and accept its account and data path, use it** — zero deployment, and it is the default recommendation. This project is for people the official path refuses, or whose control plane they cannot accept. The first group typically points the `claude` CLI at a relay, a third-party model or a non-Anthropic one, which shuts the official door outright; the second needs session records and audit logs to stay on their own machine.
+Official [Remote Control](https://code.claude.com/docs/en/remote-control) needs no self-hosted deployment and suits users who accept its account and storage model. CCM suits users of other model gateways, or those who want session records, device trust, and audit logs stored on their own computer.
 
 |  | Official Remote Control | Claude Chat Mobile |
 | --- | --- | --- |
@@ -82,7 +82,7 @@ Also: image upload and screenshot paste, event catch-up after a reconnect, PWA i
 | **Driving one session from both ends** | Yes — send from terminal, web or phone interchangeably | **No** — single-driver model; the web side must explicitly take over, and that can fork the session |
 | **Deployment cost** | None | You run a server yourself |
 
-> A note on wording: this is not "data never leaves your machine" — model requests are still sent by the local `claude` CLI using your existing configuration. What CCM promises is that it adds **no additional** data egress beyond that.
+> The local `claude` still sends model requests to your configured provider. Storing records locally does not keep model requests offline.
 
 CCM makes no assumption about where it runs: wherever your `claude` CLI works, the control plane follows. Your own dev machine is the main case; a remote server works just the same, with your phone connecting to that server.
 
@@ -90,13 +90,16 @@ CCM makes no assumption about where it runs: wherever your `claude` CLI works, t
 
 You need Node.js ≥ 20 and a working local `claude` CLI. This project **does not** install or sign you into Claude.
 
+New computer: start with [Getting Started](docs/getting-started.en.md). For a fixed public URL, continue with [Cloudflare account, domain, Tunnel, and Access setup](docs/deployment.md#从零搭建) (Chinese). To delegate setup, copy the [installation prompt](docs/getting-started.en.md#delegate-installation-to-a-model).
+
 ```bash
-curl -fsSL https://github.com/Ike-li/claude-chat-mobile/archive/refs/heads/master.tar.gz | tar xz
-cd claude-chat-mobile-master
-npm ci --omit=dev && npm run setup && npm start
+curl -fsSL -o ccm-master.tar.gz https://github.com/Ike-li/claude-chat-mobile/archive/refs/heads/master.tar.gz \
+  && tar xzf ccm-master.tar.gz \
+  && cd claude-chat-mobile-master \
+  && npm ci --omit=dev && npm run setup && npm start
 ```
 
-Open the address printed in the terminal on your phone. The first time a new device connects it needs one approval: `node scripts/device.js list`, then `approve <ID>`. Typing a 64-character token on a phone is painful — `node scripts/qr.js` renders the address as a terminal QR code.
+Leave the server terminal open. In another terminal, enter the project directory and run `node scripts/qr.js`; scan it with a phone on the same Wi-Fi. For a new device, inspect `node scripts/device.js list`, then approve it with `node scripts/device.js approve <ID>`.
 
 > **A running server ≠ a working chat.** If chat doesn't work from the phone, get `claude` through one turn in your host terminal first, then retry. Full checklist: [Getting Started §8](docs/getting-started.en.md#8-complete-the-first-run-check).
 
@@ -104,7 +107,7 @@ To change code or run tests, `git clone` the full repository instead. Configurat
 
 ## What it looks like
 
-**Try it before installing anything: [live demo](https://ike-li.github.io/claude-chat-mobile/demo/).** It runs this repo's real frontend (`app/public/` verbatim) with only the backend swapped for an in-browser script — workspace switching, streaming replies, tool calls, approval cards, file browsing, background tasks and the settings pages are all clickable, but **replies are canned and no model is ever called**.
+**Try it before installing anything: [live demo](https://ccm.osolee.cc.cd/demo/).** It runs this repo's real frontend (`app/public/` verbatim) with only the backend swapped for an in-browser script — workspace switching, streaming replies, tool calls, approval cards, file browsing, background tasks and the settings pages are all clickable, but **replies are canned and no model is ever called**.
 
 ## How it works
 
@@ -112,7 +115,7 @@ To change code or run tests, `git clone` the full repository instead. Configurat
 Phone PWA / browser ↕ Socket.io ↕ CCM Server (local) ↕ Claude Agent SDK ↕ local claude CLI
 ```
 
-The phone is only a **remote control plane**. What actually executes code, reads the project, calls tools and maintains sessions is still the Claude Code on your computer — no database, no multi-tenancy, no SaaS backend.
+The phone provides a **remote interface**. What actually executes code, reads the project, calls tools and maintains sessions is still the Claude Code on your computer — no database, no multi-tenancy, no SaaS backend.
 
 **One boundary worth knowing**: a live session has exactly one driver at a time. While the terminal is driving, the Web side is read-only by default; you can explicitly resume from the Web, but that may fork the session. The two never type into the same live Claude process at once.
 
@@ -151,12 +154,13 @@ Read [deployment and operations](docs/deployment.md) (Chinese) before exposing i
 **Using it**
 
 * **[Getting Started](docs/getting-started.en.md)** — from install to your phone's first message; configuration, updating, command reference
+* **[Use a free domain with Cloudflare](docs/cloudflare-free-domain.md)** (Chinese) — registration, nameservers, Active status, and the next CCM setup steps
 * **[Deployment and operations](docs/deployment.md)** (Chinese) — LAN to long-term public entry points, Cloudflare Tunnel / Access, off-Cloudflare alternatives
 * [Security policy](SECURITY.md) — how to report a vulnerability privately
 
 **Contributing**
 
-* **[Architecture guide](docs/architecture.en.md)** · [Architecture diagrams](https://ike-li.github.io/claude-chat-mobile/diagrams/)
+* **[Architecture guide](docs/architecture.en.md)** · [Architecture diagrams](https://ccm.osolee.cc.cd/diagrams/)
 * [Hard rules and tech debt](docs/hard-rules.md) (Chinese) · [Display contracts](docs/display-contracts.md) (Chinese)
 
 Config keys and commands are not maintained as static lists: `node scripts/config.js schema` prints the current definitions, and every CLI prints its own usage when run without a subcommand.

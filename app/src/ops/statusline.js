@@ -61,7 +61,7 @@ export function parseRepo(url) {
   return parts.length >= 2 ? parts.slice(-2).join('/') : null;
 }
 
-// 返回 { branch, changed, staged, modified, untracked, ahead, behind, repo } 或 null
+// 返回 { branch, changed, staged, modified, untracked, ahead, behind, repo, worktree } 或 null
 // （非 git 仓库 / git 不可用 = 优雅缺席）。changed=总变更条数（向后兼容旧渲染）；staged/modified/untracked=三分。
 // 不再含 insertions/deletions（那是 web 独有 git 工作区 diff 口径；CLI 用会话工具累计 lines +/−，另走 usage）。
 export async function gitStatus(cwd) {
@@ -80,7 +80,11 @@ export async function gitStatus(cwd) {
     const lr = await execGit(['rev-list', '--left-right', '--count', 'HEAD...@{u}'], cwd);
     if (lr) { const [a, b] = lr.split(/\s+/).map(n => parseInt(n, 10)); ahead = a || 0; behind = b || 0; }
     const repo = parseRepo(await execGit(['config', '--get', 'remote.origin.url'], cwd));
-    data = { branch, changed, staged, modified, untracked, ahead, behind, repo };
+    // linked worktree 的 git-dir 与 common-dir 不同。必须取绝对路径：主工作树子目录下
+    // --git-common-dir 默认是相对路径，直接比字符串会误判。不认这个参数的老 git 行数对不上，按否处理。
+    const dirs = (await execGit(['rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir'], cwd))?.split('\n');
+    const worktree = dirs?.length === 2 && dirs[0] !== dirs[1];
+    data = { branch, changed, staged, modified, untracked, ahead, behind, repo, worktree };
   }
   setLru(gitCache, cwd, { at: Date.now(), data }, GIT_CACHE_MAX);
   return data;
@@ -288,20 +292,6 @@ export function webContextCost({ agent }) {
     r.cost = { usedUsd: (agent.historicalCostUsd || 0) + (agent.totalCostUsd || 0), durationMs: agent.totalDurationMs, apiDurationMs: agent.totalApiDurationMs };
   }
   return r;
-}
-
-// Part2：安全取 Agent SDK 上下文用量。活跃会话（调用方已确认 agent.q 存在且未 dispose）调 q.getContextUsage()
-// 取【运行时权威】maxTokens/percentage；RPC 超时（默认 1.5s，cold ~3.8s 但不阻塞——先发陈旧值/回来补发）
-// 或抛错 → 返回 null 让调用方垫会话缓存的窗口真值。本函数只兜 RPC 层（延迟/异常），不判生命周期。
-// 不再透传 categories（那是 CLI /context 分解，非 CLI statusline 字段；web statusline 对齐 CLI statusline 故不含）。
-export async function getContextUsageSafe(q, timeoutMs = 1500) {
-  if (!q?.getContextUsage) return null;
-  try {
-    return await Promise.race([
-      q.getContextUsage(),
-      new Promise((_, rej) => setTimeout(() => rej(new Error('getContextUsage timeout')), timeoutMs)),
-    ]);
-  } catch { return null; }
 }
 
 function beginCtxFetch(agent, model, now) {

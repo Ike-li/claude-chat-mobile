@@ -47,10 +47,6 @@ export function systemBarClass(payload = {}) {
   return 'text-ink-faint';
 }
 
-// UX-010：横幅优先级仲裁（同屏最多一条）。
-// mirror 状态已迁到 input placeholder + 续接钮，#mirrorBanner 恒隐——不得再压住 task_progress
-// （多子代理/后台任务进度是用户在只读时仍需要看到的）。
-// 序：task > subagent > activity > mirror(占位) > null。
 // UX-004：流式 markdown 预览节流间隔（ms）。
 export function formatStreamPreviewIntervalMs(ms) {
   const n = Number(ms);
@@ -161,7 +157,15 @@ const DRAWER_STATUS_LABELS = {
 // terminalSource（2026-09-06）：外部驾驶员不只有终端了。桌面端 Code 模式（Claude.app 的 Code
 // 标签，entrypoint=claude-desktop）驾驶时说"终端运行中"是在说错话——用户会去翻终端标签页，
 // 而那个回合其实跑在桌面 app 的窗口里。状态轴不变（都是 busy），只换措辞。
-// 未知/缺失 source 回落"终端"：与本字段引入之前完全同形，老服务端的行不会塌成无 chip。
+// 缺失 source 回落"终端"：与本字段引入之前完全同形，老服务端的行、只靠镜像锁补出来的行不会塌成无 chip。
+// 2026-11-08 起服务端不再只放行已登记的来源（VS Code 扩展的会话此前在抽屉里毫无标识），
+// 认不得的来源说「电脑上」：对所有本机外部驾驶员都成立，冒充"终端"则对大多数新来源是错的。
+const EXTERNAL_BUSY_LABELS = { cli: tk('终端运行中'), 'claude-desktop': tk('桌面端运行中'), 'claude-vscode': tk('VS Code 运行中') };
+const EXTERNAL_OPEN_LABELS = { cli: tk('终端已打开'), 'claude-desktop': tk('桌面端已打开'), 'claude-vscode': tk('VS Code 已打开') };
+function externalDriverLabel(labels, source, unknownLabel) {
+  if (!source) return labels.cli;
+  return Object.hasOwn(labels, source) ? labels[source] : unknownLabel;
+}
 export function resolveDrawerStatusChip({ liveState, terminalState, terminalSource = null, bgLocked = false } = {}) {
   const status = resolveDrawerStatus({ liveState, terminalState, bgLocked });
   if (!status) return null;
@@ -170,7 +174,7 @@ export function resolveDrawerStatusChip({ liveState, terminalState, terminalSour
   // 打开终端也看不到它。
   const label = (status === 'busy' && bgLocked) ? tk('后台任务运行中')
     : (status === 'busy' && terminalState === 'busy')
-      ? (terminalSource === 'claude-desktop' ? tk('桌面端运行中') : tk('终端运行中'))
+      ? externalDriverLabel(EXTERNAL_BUSY_LABELS, terminalSource, tk('电脑上运行中'))
       : (DRAWER_STATUS_LABELS[status] || tk('运行中'));
   return { status, label };
 }
@@ -220,7 +224,7 @@ export function formatSessionRowSubtitle({
   if (typeof worktree === 'string' && worktree.trim()) {
     parts.push(`worktree ${worktree.trim()}${worktreeGone ? t('（已删除）') : ''}`);
   }
-  if (terminalState === 'alive') parts.push(terminalSource === 'claude-desktop' ? t('桌面端已打开') : t('终端已打开'));
+  if (terminalState === 'alive') parts.push(t(externalDriverLabel(EXTERNAL_OPEN_LABELS, terminalSource, tk('电脑上已打开'))));
   if (whenText) parts.push(whenText);
   if (liveOpen) parts.push(t('已打开'));
   if (shortId) parts.push(String(shortId));
@@ -680,6 +684,13 @@ export function shouldRestoreOptimisticBusy({
   return false;
 }
 
+// 「需要你」行的图标和说法（抽屉 needsYouRow）。未发送的排队消息单列：混进「等待输入」，人点进去会去找一个不存在的问题。
+export function describeNeedsYouItem(item = {}) {
+  if (item.reason === 'queued_held') return { icon: '⏸', label: t('排队消息没有发出') };
+  if (item.reason === 'awaiting_approval') return { icon: '⚠️', label: item.toolName ? `${t('等待审批')}（${item.toolName}）` : t('等待审批') };
+  return { icon: '❓', label: t('等待输入') };
+}
+
 // 统一判定：会话待处理 → ok | attention（顶栏会话按钮角标 / 注意力信号）。
 // 抽屉不再复述计数；状态落在需要你卡、工作区树角标、主聊天面。
 // 服务健康不在这条轴上：needsYou 是「此刻按一下就能推进」，投递失败是背景状态，归抽屉「服务」与服务状态面板。
@@ -870,9 +881,8 @@ export function diffDirSignatures(prev = {}, next = {}) {
 }
 
 // 面板"结构性"指纹：目录集合（忽略顺序）+ viewingInstanceId + 当前查看 cwd 之一变了才算——这三者才
-// 决定 dirRow 高亮与 UX-007 的"当前工作区强制展开"。纯换序（拖动排序广播回来的新顺序，集合不变）
-// 不该算在内：换序只需要调整展示顺序，调用方若把它当结构性变化去触发全量重建，会把强制展开误套在
-// 跟这次换序无关的目录上（2026-10-26：挪别的文件夹顺序，却把当前正在看的工作区连带强制展开了）。
+// 决定有哪些小节与 dirRow 高亮。纯换序（拖动排序广播回来的新顺序，集合不变）不算：只需要调整展示顺序，
+// 用不着全量重建（见 reorderDirSections）。
 export function dirPanelStructuralKey({ dirs = [], viewingInstanceId = null, currentCwd = null } = {}) {
   return `${[...(dirs || [])].sort().join('|')}|${viewingInstanceId || ''}|${currentCwd || ''}`;
 }

@@ -147,6 +147,7 @@ body { font-family: var(--font-ui); -webkit-font-smoothing: antialiased; text-re
 .msg-body h1, .msg-body h2, .msg-body h3 { font-weight: 600; margin: .9rem 0 .4rem; line-height: 1.3; }
 .msg-body h1 { font-size: 1.3em; } .msg-body h2 { font-size: 1.18em; } .msg-body h3 { font-size: 1.05em; }
 .msg-body a { color: var(--info); text-decoration: underline; text-underline-offset: 2px; }
+a[data-file-path] { cursor: pointer; } /* 本机文件链接没有 href，浏览器不给手型 */
 .msg-body blockquote { border-left: 3px solid var(--line); padding-left: .8rem; margin: .5rem 0; color: var(--ink-soft); }
 /* 宽表格在自己内部横向滚动（同 GitHub markdown 的做法）：不然 375 宽下 12 列的表格把整个 #messages 撑出横向滚动、
    每格被压成一字一行（验收 O45） */
@@ -461,6 +462,87 @@ body.ccm-sheet-open #messages {
 }
 /* 顶栏左侧延迟胶囊：比中间 project pill 更小一号，同 sunk/软边/圆角语汇；
    不做成按钮（无 hover scale），避免与工作区入口抢主操作。色阶由 JS 叠 text-*。 */
+/* 顶栏「⋯」下拉（app/header-menu.js）：锚在按钮下方、右对齐，不带遮罩。
+   隐藏靠 Tailwind 的 .hidden，所以这里别写 display。
+   它长在 header 的层叠上下文里，自身 z-index 跨不出去：待批设备卡片（z-30）会压住它，日志点不到（P0-15g）。
+   所以开着时抬一下 header，收起即回，header < cards < modal 的常态层级不变。
+   特异性刻意低于 body.nav-escape header：审批挂着时 header 要留在 45，不能被这条拉回 35。 */
+header.header-menu-open {
+  z-index: 35;
+}
+.header-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 11rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  box-shadow: var(--shadow-pop);
+  overflow: hidden;
+  z-index: 30;
+}
+.header-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink);
+  text-align: left;
+}
+.header-menu-item + .header-menu-item {
+  border-top: 1px solid var(--line-soft);
+}
+.header-menu-item:active {
+  background: var(--surface-sunk);
+}
+.header-menu-item svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--ink-soft);
+}
+/* 上下文面板的分段色（app/context-panel.js）。按占用排名给：0 是占得最多的那一类，不代表某个固定类别。
+   轨道底色就是空闲，所以 free 的色块和轨道同色。 */
+.context-bar,
+.ctx-tone-free { background: var(--line); }
+.ctx-tone-0 { background: #2f80d8; }
+.ctx-tone-1 { background: #e8622c; }
+.ctx-tone-2 { background: #12a58a; }
+.ctx-tone-3 { background: #f2a20c; }
+.ctx-tone-4 { background: #8f7bd8; }
+.ctx-tone-other { background: var(--ink-faint); }
+.ctx-tone-buffer,
+.ctx-tone-deferred { background: color-mix(in srgb, var(--ink-faint) 45%, transparent); }
+.context-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.context-list summary {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+}
+.context-list summary::-webkit-details-marker { display: none; }
+.context-list summary::before {
+  content: '›';
+  width: 0.625rem;
+  color: var(--ink-faint);
+  transition: transform 0.15s;
+}
+.context-list[open] summary::before { transform: rotate(90deg); }
 .conn-rtt-chip {
   display: inline-flex;
   align-items: center;
@@ -635,7 +717,7 @@ header {
     gap: 0.5rem !important;
   }
   .top-context-pill {
-    max-width: min(100%, 46vw);
+    max-width: 100%;
   }
 
   #messages {
@@ -656,9 +738,6 @@ header {
   }
   footer > .max-w-2xl {
     max-width: 640px !important;
-  }
-  #statusPillsRow {
-    display: none !important; /* 已并入输入框底栏，保留选择器防旧缓存命中 */
   }
   .status-pill-chip {
     min-height: 28px;
@@ -705,6 +784,9 @@ header {
   #btnAttach {
     position: relative !important;
     transform: none !important;
+    translate: none !important; /* v4 的变换工具类使用独立属性，复位必须同时清掉 */
+    scale: none !important;
+    rotate: none !important;
     width: 40px !important;
     height: 40px !important;
     border-radius: 0.75rem !important;
@@ -725,8 +807,7 @@ header {
     padding: 0.25rem 0.5rem !important;
     font-size: 16px !important;
   }
-  #btnSend,
-  #btnStop {
+  #btnSend {
     width: 40px !important;
     height: 40px !important;
   }
@@ -774,6 +855,9 @@ header {
     grid-row: 1 / -1 !important;
     position: relative !important;
     transform: none !important;
+    translate: none !important; /* v4 的变换工具类使用独立属性，复位必须同时清掉 */
+    scale: none !important;
+    rotate: none !important;
     width: 300px !important;
     max-width: 300px !important;
     height: 100dvh !important; /* #359：同移动端用 dvh，iPad 横屏 Safari 地址栏伸缩时底部不被裁 */
@@ -898,6 +982,29 @@ header {
     width: 0.7rem;
     height: 0.7rem;
     border-radius: 0.12rem;
+    background: currentColor;
+  }
+  /* 排队时停止退到这里：视觉 26px，描边不实心，和实心的主位分得开（两颗同色实心圆挨着容易误触）。
+     左右各留 6px，热区只扩到间隙里：叠到回形针上的话，点附件边缘会停掉这一轮（同 O98）。高度够 44px。 */
+  #btnStopInline {
+    width: 1.625rem;
+    height: 1.625rem;
+    margin-inline: 0.375rem;
+    border: 1.5px solid var(--activity);
+    background: transparent;
+    color: var(--activity);
+  }
+  .chat-input-pill #btnStopInline::after {
+    top: -0.625rem;
+    bottom: -0.625rem;
+    left: -0.375rem;
+    right: -0.375rem;
+  }
+  #btnStopInline .btn-send-stop-icon {
+    display: block;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 0.1rem;
     background: currentColor;
   }
 
@@ -1063,7 +1170,7 @@ details.thinking.thinking-live > summary::before {
 }
 
 /* 驾驶态：底栏模型/权限/思考 chip 保持可见（只读冻结由 JS 拦截）；
-   驾驶提示仅靠上方 #mirrorBanner，不再隐藏设置 chip、不再注入「终端驾驶中」合并胶囊。 */
+   驾驶提示走 #input 的 placeholder，不再隐藏设置 chip、不再注入「终端驾驶中」合并胶囊。 */
 
 /* 工作区抽屉状态：文字是主语义，颜色仅辅助；会话行与目录行共用同一紧凑 chip。 */
 .drawer-status-chip {
@@ -1218,6 +1325,7 @@ details.thinking.thinking-live > summary::before {
 .cm-ccm-viewer .CodeMirror-linenumber { color: var(--ink-faint); }
 .cm-ccm-viewer .CodeMirror-cursor { border-left-color: var(--ink); }
 .cm-ccm-viewer .CodeMirror-selected { background: var(--accent-wash); }
+.file-target-line { background: var(--accent-wash); } /* 文件链接带的行号：CM 的行背景层和 <pre> 里拆出的 span 共用 */
 .cm-ccm-viewer .cm-comment { color: var(--ink-faint); }
 .cm-ccm-viewer .cm-string, .cm-ccm-viewer .cm-string-2 { color: var(--success); }
 .cm-ccm-viewer .cm-number, .cm-ccm-viewer .cm-atom { color: var(--accent-deep); }

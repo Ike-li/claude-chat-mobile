@@ -9,11 +9,12 @@
 
 import { t } from '../i18n.js';
 
-// 输入区主按钮：CLI 镜像只读 → 续接/取消续接；否则 busy → 停止（不论输入框有无草稿）；空闲有内容 → 发送。
+// 输入区主按钮：CLI 镜像只读 → 续接/取消续接；否则 busy → 停止；在途轮有草稿且能排队 → 排队；空闲有内容 → 发送。
 // 审批/提问 sheet、输入禁用、sendInFlight 仍按原闸挡发送；sheet 打开时不 morph 停止（中止走 sheet 逃生口）。
 // mirrorReadonly 优先于 blockedByDisabledInput：镜像时 input 仍 disabled，但主按钮要可点「续接」。
-// 2026-07-30 移除消息排队：在途轮期间不再接受新消息，此时主按钮恒为停止钮——若只在空输入时给停止钮，
+// 不能排队时（后端不支持、这个会话已占位）在途轮期间发不出去，主按钮是停止钮——若只在空输入时给停止钮，
 // 「想插队 → 先清空输入框才看得到停止钮」这步极反直觉。草稿留在输入框里不动，运行中仍可继续打字。
+// 能排队时主位让给排队（机主决定）：打完字点老位置和空闲时点发送是同一个动作，停止退到旁边小钮，一直看得见。
 // ★停止态判据必须是 turnRunning 而非 busy：busy 是粗粒度的（stateOf 把 hasBgTasks 也折进 'busy'，
 // 且 bindView/loadHistory 用 shouldSeedBusyFromInstanceState 播种时并不排除 bgActive）。若用 busy，
 // 纯后台任务挂着时主按钮会恒为停止钮，而移动端回车不发送、只能点这个钮 —— 用户彻底发不出消息，
@@ -29,6 +30,7 @@ export function resolveComposerPrimaryMode({
   blockedBySendInFlight = false,
   mirrorReadonly = false,
   mirrorArmed = false,
+  queueAvailable = false,
 } = {}) {
   if (mirrorReadonly) {
     if (mirrorArmed) {
@@ -65,7 +67,7 @@ export function resolveComposerPrimaryMode({
       ariaLabel: t('发送'),
     };
   }
-  // 在途轮 → 停止（有无草稿都一样：这期间发不出去，把主位让给唯一有用的操作）；
+  // 在途轮 → 停止，有草稿且能排队时主位给排队；
   // busy 但无在途轮（纯后台任务）→ 仅空输入时兜底给停止，有草稿则放行发送。
   if (turnRunning || (busy && !hasContent)) {
     if (interruptPending) {
@@ -74,6 +76,15 @@ export function resolveComposerPrimaryMode({
         enabled: false,
         title: t('正在停止…'),
         ariaLabel: t('正在停止'),
+      };
+    }
+    if (hasContent && queueAvailable) { // 有草稿走到这里一定是在途轮：纯后台任务时外层条件进不来
+      return {
+        mode: 'queue',
+        enabled: true,
+        title: t('本轮结束后自动发送'),
+        ariaLabel: t('排队发送'),
+        inlineStop: true,
       };
     }
     return {
@@ -143,25 +154,16 @@ export function resolveComposerPlaceholder({
   mirrorReadonly = false,
   mirrorText = '',
   idleText = '给 Claude 发消息...',
+  queueAvailable = false,
 } = {}) {
   if (mirrorReadonly) return mirrorText || idleText;
-  if (turnRunning) return t('当前任务运行中，完成后可发送');
+  if (turnRunning) return queueAvailable ? t('当前任务运行中，可排队一条') : t('当前任务运行中，完成后可发送');
   return idleText;
 }
 
 // 回合末滚动：有文件汇总卡则锚定到卡（手机扫结果）；否则落底。
 export function resolveTurnEndScroll({ hasFileChangesCard = false } = {}) {
   return hasFileChangesCard ? 'file-changes' : 'bottom';
-}
-
-// bindView 切视图时是否该清空输入框未发送草稿。思考强度/模型切档在 SDK 层无运行时切换能力，后端 dispose
-// 旧实例 + resume 同会话开新实例（instanceId 变了、sessionId 不变），前端只看 viewingInstanceId 变化就判定
-// 为「切到另一个会话」而清空草稿——这是误伤：用户视角仍在同一个聊天里，只是底层实例被静默替换。
-// 判定：新旧 sessionId 相同且非空 ⇒ 同一会话静默换实例，保留草稿；否则（真实切会话/切到全新未开会话/
-// 任一端为空）⇒ 清空（保守默认，不吞真实导航场景）。
-// 注：真实切会话时不应「丢弃」草稿——见 planSessionDraftSwap（按 sessionId 存/取）。
-export function shouldClearInputOnBindView({ prevSessionId, newSessionId } = {}) {
-  return !(newSessionId && newSessionId === prevSessionId);
 }
 
 // 未发送草稿缓存的 key：有真 sessionId 就用它，否则退回 `new:<cwd>`。

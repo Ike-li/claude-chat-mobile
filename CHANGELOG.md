@@ -1,5 +1,93 @@
 # 变更记录
 
+## v1.15.0 — 2026-12-22
+
+Changes since v1.14.0.
+
+### Verified environment
+- claude CLI: 2.1.332
+- Agent SDK: @anthropic-ai/claude-agent-sdk 0.3.353
+
+### Features
+- feat(queue): 排队消息「立即发送」——带 priority:'now' 交给 CLI，当前这一轮让路
+- feat(queue): 排队消息没发出去时推一条通知，并列进「需要你」
+- feat(queue): 手机前端接上排队消息，运行中打字主位变排队，回合结束自动发出
+- feat(context): 上下文面板加彩色分段、MCP 工具和记忆文件列表
+- feat(statusline): 状态栏 ctx 段点进上下文面板，显示距自动压缩和用量明细
+- feat(workspace): 工作区 sheet 加「产出」tab，列出本会话产出的文件
+- feat(header): 顶栏只留抽屉、延迟、工作区胶囊和 ⋯
+- feat(environments): 新会话页可以保存和选择环境
+- feat(statusline): 状态面板末行显示本电脑、worktree 标记和完整路径
+- feat(queue): 服务端暂存排队消息，回合正常结束后替用户发出
+- feat(tasks): 手机上能看运行中后台任务的输出
+- feat(agent): 手机上显示工具被自动拒绝和磁盘写丢的提示
+- feat(agent): 手机上显示思考摘要
+- feat(files): 手机上能打开消息里的本机文件链接
+- feat(interrupt): 分清手动中断和非手动中断，历史里留下中断标记
+
+### Fixes
+- fix(css): preserve display and transform behavior after Tailwind upgrade
+- fix(push): migrate to web-push 4 named exports
+- fix(queue): 收口立即发送异常并保留提前到达的停止来源
+- fix(queue): 立即发送——queued 帧到达前点停止也连它一起停；失败时回合已结束则转未发送
+- fix(drawer): VS Code 驾驶的会话显示运行态，外部驾驶员不再按白名单认
+- fix(push): 「排队消息没有发出」单独占通知 tag，不被同会话的「任务出错」替换
+- fix(queue): 撤回和排队的回执丢了或晚到时，话不丢、不串会话、不发两遍
+- fix(context): 确认压缩后再查一次能不能压
+- fix(outputs): 链接目标里的成对括号和转义括号算路径
+- fix(environments): 处理 CodeRabbit 评审里成立的问题
+- fix(environments): 读分支失败时不取消环境要的 worktree
+- fix(environments): 选环境时模型和 worktree 不再落空
+- fix(queue): 排队消息进实例之前都能停止和取回
+- fix(audit): 读审计时折叠连续重复，刷屏盖不住面板里的设备记录
+- fix(agent): 汇报轮的 result 不再结算排在它后面的手动消息
+- fix(sheets): 打开时已聚焦里面的控件就不抢回容器，改名输入框拿得到焦点
+- fix(files): 目标行恰好在下一页时接着续页，mock 不再回显路径
+- fix(agent): 中断来源在让出之前记录，配对 result 抢先到时不再错标成 cli
+- fix(app): 删掉 #521 合并时重复进来的复制按钮 helper
+- fix(drawer): 当前文件夹只在切到它时自动展开，手动折叠后不再被弹开
+- fix: 全新安装核对的 16 处问题（首台设备引导、doctor/体检口径、终端批准的审计归因等）
+
+### Other
+- chore(deps-dev): bump eslint from 10.16.0 to 10.17.0
+- chore(deps): bump @anthropic-ai/claude-agent-sdk to 0.3.353
+- chore(deps-dev): bump Playwright to 1.66.1
+- chore(deps): bump jose from 6.3.0 to 6.3.1
+- chore(deps-dev): bump Playwright to 1.65.2
+- chore(deps): bump @anthropic-ai/claude-agent-sdk to 0.3.337
+- chore(deps-dev): bump globals from 17.14.0 to 17.15.0
+- chore(deps): bump jose from 6.2.17 to 6.3.0
+- chore(deps-dev): bump eslint from 10.15.0 to 10.16.0
+- chore(deps-dev): bump Playwright to 1.65.1
+- chore(deps): bump dotenv from 18.0.9 to 18.0.10
+- chore(deps-dev): bump eslint from 10.14.0 to 10.15.0
+- chore(deps): bump jose from 6.2.15 to 6.2.17
+- build(css): migrate Tailwind to v4 with visual compatibility
+- chore(deps): update Agent SDK to 0.3.319
+- chore(deps): port Hono security patches to dev
+- docs: 修复源码归档中的测试索引死链
+- docs: 补齐新装与 Cloudflare 指引并精简项目文档
+- chore(deps-dev): bump globals from 17.13.0 to 17.14.0
+- chore(deps): bump jose from 6.2.14 to 6.2.15
+- test(environments): cover branch failures and folder switches while loading
+- refactor(server): 把 user:message 的发送闸抽成 send-gate.js
+- test(unit): 升级保护加上 getTaskOutput
+- test(unit): 未声明的 Query 方法被上游删掉时让升级 PR 变红
+- test(gates): 图 00 断言随 SDK 升级改为 0.3.316
+- refactor(frontend): 简化批 6，收拢 session:switch 兜底并删 mirror 残留
+- refactor: 收拢桥安装器、运维脚本和门禁里的重复实现
+- refactor(frontend): 简化批 5，前端低风险去重
+- refactor(backend): 把后端复制粘贴的几处收成一份
+- refactor: 删掉运行时零引用的死代码
+- refactor(agent): 五处取消挂起提问的循环合成 _cancelPendingQuestions
+- docs(claude-md): 补 worktree 纪律、临时 server 关桥和 worktree 里的全量测试拆法
+- docs(readme): 站点链接换成自定义域名 ccm.osolee.cc.cd
+- chore(deps): bump jose from 6.2.13 to 6.2.14
+- chore(deps-dev): bump eslint from 10.13.0 to 10.14.0
+- chore(deps): bump @anthropic-ai/claude-agent-sdk from 0.3.310 to 0.3.316
+
+**Full Changelog**: https://github.com/Ike-li/claude-chat-mobile/compare/v1.14.0...v1.15.0
+
 ## v1.14.0 — 2026-11-03
 
 Changes since v1.13.0.
@@ -1437,7 +1525,7 @@ Changes since v1.4.0.
 
 #### 行为变更
 
-运行中的**消息排队已移除，改为「一轮一条」**：回合进行中发送键变停止键，不再堆积待发消息。
+运行中的**消息CLI 侧排队已移除，改为「一轮一条」**：回合进行中发送键变停止键，不再堆积待发消息。
 
 ---
 

@@ -14,12 +14,14 @@
 // public/js/app/ 下的领域模块已改为直接 import 子模块，依赖面对 import 边界守卫可见。
 
 export * from './logic/rewind.js';
+export * from './logic/saved-environments.js';
 export * from './logic/attachments.js';
 export * from './logic/bg-tasks.js';
 export * from './logic/composer.js';
 export * from './logic/device-id.js';
 export * from './logic/elicitation.js';
 export * from './logic/connection.js';
+export * from './logic/file-links.js';
 export * from './logic/format.js';
 export * from './logic/general-nav.js';
 export * from './logic/about.js';
@@ -28,11 +30,14 @@ export * from './logic/message-time.js';
 export * from './logic/mirror.js';
 export * from './logic/models-effort.js';
 export * from './logic/outbox-send.js';
+export * from './logic/queued-message.js';
 export * from './logic/panel-state.js';
+export * from './logic/context-panel.js';
 export * from './logic/perf.js';
 export * from './logic/projects.js';
 export * from './logic/permissions.js';
 export * from './logic/service-diag.js';
+export * from './logic/session-outputs.js';
 export * from './logic/session-search.js';
 export * from './logic/statusline.js';
 export * from './logic/tool-cards.js';
