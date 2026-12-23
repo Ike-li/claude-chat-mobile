@@ -1438,14 +1438,15 @@ test('4a getSessionHistoryWithTotal: 超过 5MB 的文件新写进一条 sidecha
 });
 
 test('4a getSessionHistoryWithTotal: 文件这次才长过 5MB（SDK 从读整份改成只读最后一条边界之后），退回整份重读', async () => {
-  // a-1 与边界之后的 a-3 同属一个 message.id：读整份时 SDK 按 message.id 把 a-1 补进链，链从 a-1 就开始了、问2 被剪；
-  // 只读边界之后时它看不见 a-1，链从压缩摘要才开始，问2 照 compact 的口径留着
-  const cb = { type: 'system', subtype: 'compact_boundary', uuid: 'cb-1', parentUuid: null, isSidechain: false,
-    content: 'Conversation compacted', compactMetadata: { trigger: 'manual' }, timestamp: '2026-10-31T12:00:00.000Z' };
-  const before = [incLine('user', 'u-1', null, '问1'), incAsst('a-1', 'u-1', '答1', 'msg-x'), ...incTurn(2, 'a-1'), cb,
-    incLine('user', 'sum-1', 'cb-1', '压缩摘要', { isCompactSummary: true }), incLine('user', 'u-3', 'sum-1', '问3'), incAsst('a-3', 'u-3', '答3', 'msg-x')];
+  // sidechain 压缩边界夹在主链中间（u-3 仍挂在边界前的 a-1 下）：≤5MB 时 SDK 读整份，父链跨过边界走到 u-1/a-1，
+  // 链从 u-1 就开始了、废弃分支问2 被剪；长过 5MB 后 SDK 只读最后一条边界之后（截段不看 isSidechain），
+  // 看不见 a-1，链从 u-3 才开始，问2 照 compact 的口径留着
+  // （SDK 0.3.353 起按压缩纪元隔离 message.id 补链，不再跨无 preserved 段的 compact_boundary 补回旧消息）
+  const cb = { type: 'system', subtype: 'compact_boundary', uuid: 'cb-s', parentUuid: null, isSidechain: true,
+    content: 'Conversation compacted', compactMetadata: { trigger: 'auto' }, timestamp: '2026-10-31T12:00:00.000Z' };
+  const before = [...incTurn(1, null), ...incTurn(2, 'a-1'), cb, ...incTurn(3, 'a-1')];
   const r = await readAfterAppend(before, [incPad(), ...incTurn(4, 'a-3')]);
-  assert.ok(!r.first.messages.some(m => m.content === '问2'), '对照：第一次读本该把 a-1 补进链、剪掉问2');
+  assert.ok(!r.first.messages.some(m => m.content === '问2'), '对照：第一次读本该沿父链跨过边界、剪掉问2');
   assert.ok(r.cold.messages.some(m => m.content === '问2'), '对照：冷读本该只读边界之后、问2 留着——夹具没撑过 5MB');
   assertSameAsCold(r);
 });
