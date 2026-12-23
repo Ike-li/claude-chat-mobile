@@ -1,5 +1,19 @@
 # 变更记录
 
+## v1.15.1 — 2026-12-23
+
+Changes since v1.15.0.
+
+### Verified environment
+- claude CLI: 2.1.332
+- Agent SDK: @anthropic-ai/claude-agent-sdk 0.3.353
+
+### Other
+- chore(deps): port ws/engine.io security patches and adapt polling buffer limit
+- chore(deps): port cross-spawn, hono, and minimatch security patches to dev
+
+**Full Changelog**: https://github.com/Ike-li/claude-chat-mobile/compare/v1.15.0...v1.15.1
+
 ## v1.15.0 — 2026-12-22
 
 Changes since v1.14.0.
